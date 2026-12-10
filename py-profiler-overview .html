@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyProfiler — Interactive System Overview & Screen Walkthrough</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.15);
+      --green: #4ade80;
+      --yellow: #facc15;
+      --red: #f87171;
+      --purple: #c084fc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0.5rem auto 1.25rem;
+      font-size: 1rem;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+
+    .tab-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #090d16;
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    main {
+      max-width: 1150px;
+      margin: 2rem auto;
+      padding: 0 1.5rem 4rem;
+    }
+
+    .screen-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-header {
+      margin-bottom: 1.5rem;
+      border-left: 4px solid var(--accent);
+      padding-left: 1rem;
+    }
+
+    .section-header h2 {
+      font-size: 1.5rem;
+      color: var(--text);
+    }
+
+    .section-header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Pipeline Cards */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .pipe-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      position: relative;
+    }
+
+    .pipe-step {
+      display: inline-block;
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+      text-transform: uppercase;
+    }
+
+    .pipe-card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .pipe-card code {
+      color: var(--purple);
+      font-size: 0.85rem;
+    }
+
+    .pipe-card p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Mockup Window Frame */
+    .window-frame {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      margin-bottom: 1.5rem;
+    }
+
+    .window-bar {
+      background: #1e293b;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dots {
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #eab308; }
+    .dot.g { background: #22c55e; }
+
+    .window-title {
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .window-body {
+      padding: 1.5rem;
+    }
+
+    /* Terminal Styling */
+    .terminal {
+      font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+
+    .t-cyan { color: var(--accent); font-weight: bold; }
+    .t-green { color: var(--green); font-weight: bold; }
+    .t-yellow { color: var(--yellow); font-weight: bold; }
+    .t-red { color: var(--red); font-weight: bold; }
+    .t-purple { color: var(--purple); font-weight: bold; }
+    .t-dim { color: #64748b; }
+
+    .rich-box {
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 0.6rem 1rem;
+      display: inline-block;
+      margin-bottom: 1rem;
+    }
+
+    .rich-warn-box {
+      border: 1px solid var(--yellow);
+      border-radius: 6px;
+      padding: 0.9rem 1rem;
+      margin-top: 1rem;
+      background: rgba(250, 204, 21, 0.05);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      border: 1px solid #334155;
+      padding: 0.65rem 0.85rem;
+      text-align: left;
+    }
+
+    th {
+      background: #111827;
+      color: var(--accent);
+    }
+
+    tr:nth-child(even) {
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    /* Interactive Web Demo Inside Screen 3 */
+    .demo-editor {
+      width: 100%;
+      min-height: 190px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.88rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .run-btn {
+      background: var(--accent);
+      color: #090d16;
+      border: none;
+      padding: 0.65rem 1.25rem;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .run-btn:hover {
+      background: #7dd3fc;
+    }
+
+    .explain-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .explain-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.1rem;
+    }
+
+    .explain-card h4 {
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+    }
+
+    .explain-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PyProfiler — Visual Project Overview & Screen Walkthrough</h1>
+  <p>Explore how the Code Complexity & Bottleneck Profiler parses Python source code, estimates Big-O complexity via AST, and benchmarks runtime performance across every screen.</p>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showTab('arch', this)">1. How It Works (Architecture)</button>
+    <button class="tab-btn" onclick="showTab('cli', this)">2. Screen 1: Rich CLI Profiler</button>
+    <button class="tab-btn" onclick="showTab('tree', this)">3. Screen 2: AST Tree Inspector</button>
+    <button class="tab-btn" onclick="showTab('web', this)">4. Screen 3: Interactive Web Dashboard</button>
+    <button class="tab-btn" onclick="showTab('files', this)">5. File-by-File Map</button>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: ARCHITECTURE -->
+  <section id="arch" class="screen-panel active">
+    <div class="section-header">
+      <h2>End-to-End Execution Pipeline</h2>
+      <p>How a target <code>.py</code> script flows from raw source text into Big-O scores, millisecond timings, and refactoring recommendations.</p>
+    </div>
+
+    <div class="pipeline">
+      <div class="pipe-card">
+        <span class="pipe-step">Stage 1 · Ingestion</span>
+        <h3>AST Compilation</h3>
+        <code>ast.parse(source)</code>
+        <p>Reads any Python file safely as plain text without executing it first, building a structured syntax tree of every function, loop, and expression.</p>
+      </div>
+      <div class="pipe-card">
+        <span class="pipe-step">Stage 2 · Static Analysis</span>
+        <h3>Complexity Visitor</h3>
+        <code>profiler/ast_analyzer.py</code>
+        <p>Walks each <code>FunctionDef</code> node to count nested loops (<code>O(n^d)</code>), branching recursion (<code>O(2^n)</code>), cyclomatic paths, and <code>in</code> lookups inside loops.</p>
+      </div>
+      <div class="pipe-card">
+        <span class="pipe-step">Stage 3 · Dynamic Bench</span>
+        <h3>Live Runtime Timing</h3>
+        <code>profiler/runtime_bench.py</code>
+        <p>Dynamically imports safe zero-argument functions and runs <code>timeit.timeit()</code> across hundreds of iterations to measure real latency in milliseconds.</p>
+      </div>
+      <div class="pipe-card">
+        <span class="pipe-step">Stage 4 · Advisory & UI</span>
+        <h3>Diagnostics & Output</h3>
+        <code>cli.py &amp; web/app.py</code>
+        <p>Maps bottlenecks to concrete fixes (e.g., replacing list scans with <code>set</code> lookups) and renders either a Rich terminal report or FastAPI web dashboard.</p>
+      </div>
+    </div>
+
+    <div class="explain-grid">
+      <div class="explain-card">
+        <h4>Why Static + Dynamic Together?</h4>
+        <p>Static AST analysis catches worst-case algorithmic growth (like nested loops) even on tiny test inputs, while <code>timeit</code> proves actual CPU cost in milliseconds.</p>
+      </div>
+      <div class="explain-card">
+        <h4>100% Offline Event Reliability</h4>
+        <p>Because it relies strictly on Python's built-in <code>ast</code> and <code>timeit</code> modules plus local rendering, it never depends on external APIs or conference Wi-Fi.</p>
+      </div>
+      <div class="explain-card">
+        <h4>Anti-Pattern Detection</h4>
+        <p>Even a single loop hides <code>O(n²)</code> complexity when scanning a <code>list</code> with <code>if x in my_list</code> or concatenating strings with <code>+=</code>. The AST visitor flags both automatically.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: CLI SCREEN -->
+  <section id="cli" class="screen-panel">
+    <div class="section-header">
+      <h2>Screen 1: Rich Terminal Profiler Output</h2>
+      <p>Command: <code>python -m profiler.cli samples/slow_demo.py</code> — Color-coded severity table and automated refactoring diagnostics.</p>
+    </div>
+
+    <div class="window-frame">
+      <div class="window-bar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <span class="window-title">VS Code Terminal — pwsh (.venv)</span>
+        <span></span>
+      </div>
+      <div class="window-body terminal">
+        <div class="t-dim">$ python -m profiler.cli samples/slow_demo.py</div><br/>
+        <div class="rich-box"><span class="t-cyan">Profiling File:</span> samples/slow_demo.py</div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Function</th>
+              <th>Lines</th>
+              <th>Loop Depth</th>
+              <th>Cyclomatic</th>
+              <th>Estimated Big-O</th>
+              <th>Avg Runtime</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>find_common_slow</strong></td>
+              <td class="t-dim">5-12</td>
+              <td>2</td>
+              <td>4</td>
+              <td class="t-red">O(n^2)</td>
+              <td>24.8120 ms</td>
+            </tr>
+            <tr>
+              <td><strong>find_common_fast</strong></td>
+              <td class="t-dim">15-18</td>
+              <td>1</td>
+              <td>3</td>
+              <td class="t-yellow">O(n)</td>
+              <td>0.0642 ms</td>
+            </tr>
+            <tr>
+              <td><strong>membership_in_loop_antipattern</strong></td>
+              <td class="t-dim">21-27</td>
+              <td>1</td>
+              <td>3</td>
+              <td class="t-yellow">O(n)</td>
+              <td>9.4105 ms</td>
+            </tr>
+            <tr>
+              <td><strong>naive_fibonacci</strong></td>
+              <td class="t-dim">30-34</td>
+              <td>0</td>
+              <td>2</td>
+              <td class="t-red">O(2^n) [Exponential Recursion]</td>
+              <td class="t-dim">Requires args</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="rich-warn-box">
+          <div class="t-yellow" style="margin-bottom:0.4rem;">⚠ Bottleneck Diagnostics &amp; Fixes</div>
+          <div>• <strong>find_common_slow() [Line 5]:</strong> Detected 2 nested loops (O(n^2)). Consider indexing inner collections with a dict/set to flatten to O(n).</div>
+          <div>• <strong>membership_in_loop_antipattern():</strong> Line 24: Membership lookup ('in') inside loop — convert list targets to a set/dict for O(1) lookups.</div>
+          <div>• <strong>naive_fibonacci() [Line 30]:</strong> Branching recursion (O(2^n)). Add @functools.lru_cache or convert to dynamic programming.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="explain-grid">
+      <div class="explain-card">
+        <h4>Color-Coded Risk Hierarchy</h4>
+        <p><strong style="color:var(--red)">Red</strong> highlights quadratic/exponential bottlenecks (<code>O(n^2)</code>, <code>O(2^n)</code>), <strong style="color:var(--yellow)">Yellow</strong> marks linear loops (<code>O(n)</code>), and <strong style="color:var(--green)">Green</strong> confirms constant-time <code>O(1)</code> functions.</p>
+      </div>
+      <div class="explain-card">
+        <h4>Before-and-After Proof</h4>
+        <p>Notice how <code>find_common_slow()</code> takes <strong>24.81 ms</strong> while <code>find_common_fast()</code> drops to <strong>0.06 ms</strong> (~380x faster) on the exact same dataset.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: AST TREE SCREEN -->
+  <section id="tree" class="screen-panel">
+    <div class="section-header">
+      <h2>Screen 2: Abstract Syntax Tree (AST) Visualizer</h2>
+      <p>Command: <code>python -m profiler.cli samples/slow_demo.py --tree</code> — Exposes how Python parses source code into nested syntax nodes.</p>
+    </div>
+
+    <div class="window-frame">
+      <div class="window-bar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <span class="window-title">AST Structure View (--tree flag)</span>
+        <span></span>
+      </div>
+      <div class="window-body terminal">
+        <div class="t-purple">AST Root (samples/slow_demo.py)</div>
+        <div>├── <span class="t-cyan">Assign</span> (DATA_A = list(range(1200)))</div>
+        <div>├── <span class="t-cyan">Assign</span> (DATA_B = list(range(600, 1800)))</div>
+        <div>├── <span class="t-green">FunctionDef: find_common_slow()</span></div>
+        <div>│   ├── <span class="t-cyan">arguments</span></div>
+        <div>│   ├── <span class="t-cyan">Assign</span> (common = [])</div>
+        <div>│   ├── <span class="t-yellow">For Loop (Line 8)</span>  <span class="t-dim">&lt;-- current_loop_depth = 1</span></div>
+        <div>│   │   ├── <span class="t-cyan">Name</span> (x)</div>
+        <div>│   │   └── <span class="t-yellow">For Loop (Line 9)</span>  <span class="t-dim">&lt;-- current_loop_depth = 2 =&gt; O(n^2)</span></div>
+        <div>│   │       └── <span class="t-cyan">If</span> (x == y)</div>
+        <div>│   └── <span class="t-cyan">Return</span> (common)</div>
+        <div>└── <span class="t-green">FunctionDef: naive_fibonacci()</span></div>
+        <div>    ├── <span class="t-cyan">If</span> (n &lt;= 1)</div>
+        <div>    └── <span class="t-cyan">Return</span> (<span class="t-red">BinOp: naive_fibonacci(n-1) + naive_fibonacci(n-2)</span>) <span class="t-dim">&lt;-- 2 self-calls =&gt; O(2^n)</span></div>
+      </div>
+    </div>
+
+    <div class="explain-grid">
+      <div class="explain-card">
+        <h4>How Depth Tracking Works</h4>
+        <p>When <code>FunctionBodyInspector</code> enters a <code>For</code> or <code>While</code> node, it increments <code>current_loop_depth</code>, visits child nodes, and decrements on exit—accurately distinguishing nested loops from sequential loops.</p>
+      </div>
+      <div class="explain-card">
+        <h4>Recursion Detection</h4>
+        <p><code>visit_Call()</code> checks if a function invokes its own name. Two self-calls inside one function body automatically trigger the <code>O(2^n)</code> exponential warning.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: WEB DASHBOARD SCREEN -->
+  <section id="web" class="screen-panel">
+    <div class="section-header">
+      <h2>Screen 3: FastAPI Interactive Web Dashboard</h2>
+      <p>Command: <code>uvicorn web.app:app --reload</code> at <code>http://127.0.0.1:8000</code> — Live browser simulator below (try editing the code and clicking Analyze!).</p>
+    </div>
+
+    <div class="window-frame">
+      <div class="window-bar">
+        <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <span class="window-title">http://127.0.0.1:8000 — PyProfiler Web UI</span>
+        <span></span>
+      </div>
+      <div class="window-body">
+        <h3 style="color:var(--accent); margin-bottom:0.35rem;">PyProfiler: AST Complexity &amp; Bottleneck Analyzer</h3>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:0.85rem;">Edit or paste Python functions below to test how the live web UI responds during your presentation:</p>
+
+        <textarea id="simCode" class="demo-editor">def triple_nested_matrix(n):
+    total = 0
+    for i in range(n):
+        for j in range(n):
+            for k in range(n):
+                total += i + j + k
+    return total
+
+def fast_lookup(items, target_list):
+    seen = set(target_list)
+    return [x for x in items if x in seen]</textarea>
+
+        <button class="run-btn" onclick="simulateAnalyze()">Analyze &amp; Benchmark Code</button>
+        <div id="simResult" style="margin-top:1.25rem;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: FILE MAP -->
+  <section id="files" class="screen-panel">
+    <div class="section-header">
+      <h2>Complete VS Code Project File Map</h2>
+      <p>How every file inside <code>py-profiler.zip</code> connects together.</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>File Path</th>
+          <th>Role in System</th>
+          <th>Key Functions / Classes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>profiler/ast_analyzer.py</code></td>
+          <td>Core static analysis engine using Python's <code>ast</code> module</td>
+          <td><code>FunctionBodyInspector</code>, <code>estimate_big_o()</code>, <code>analyze_source()</code></td>
+        </tr>
+        <tr>
+          <td><code>profiler/runtime_bench.py</code></td>
+          <td>Safe dynamic execution &amp; micro-benchmarking via <code>timeit</code></td>
+          <td><code>benchmark_module_from_path()</code>, <code>benchmark_source_code()</code></td>
+        </tr>
+        <tr>
+          <td><code>profiler/advisor.py</code></td>
+          <td>Rule-based optimization engine generating actionable fixes</td>
+          <td><code>generate_recommendations()</code></td>
+        </tr>
+        <tr>
+          <td><code>profiler/cli.py</code></td>
+          <td>Command-line entry point rendering Rich tables, panels &amp; AST trees</td>
+          <td><code>run_cli()</code>, <code>build_ast_tree()</code></td>
+        </tr>
+        <tr>
+          <td><code>web/app.py</code></td>
+          <td>FastAPI backend + embedded single-page dark-mode frontend</td>
+          <td><code>POST /api/analyze</code>, <code>GET /</code></td>
+        </tr>
+        <tr>
+          <td><code>samples/slow_demo.py</code></td>
+          <td>Pre-built test suite containing O(n²), O(n), and O(2ⁿ) functions</td>
+          <td><code>find_common_slow()</code>, <code>find_common_fast()</code>, <code>naive_fibonacci()</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+  function showTab(tabId, btn) {
+    document.querySelectorAll('.screen-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function simulateAnalyze() {
+    const code = document.getElementById('simCode').value;
+    const lines = code.split('\n');
+    const functions = [];
+    let currentFn = null;
+
+    lines.forEach((line, idx) => {
+      const fnMatch = line.match(/^def\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)/);
+      if (fnMatch) {
+        if (currentFn) functions.push(currentFn);
+        currentFn = {
+          name: fnMatch[1],
+          hasArgs: fnMatch[2].trim().length > 0,
+          start: idx + 1,
+          end: idx + 1,
+          loops: [],
+          maxDepth: 0,
+          callsSelf: 0
+        };
+      } else if (currentFn && line.trim() !== '') {
+        currentFn.end = idx + 1;
+        const indent = line.search(/\S/);
+        if (/^\s*(for|while)\b/.test(line)) {
+          currentFn.loops = currentFn.loops.filter(ind => ind < indent);
+          currentFn.loops.push(indent);
+          currentFn.maxDepth = Math.max(currentFn.maxDepth, currentFn.loops.length);
+        }
+        const selfRegex = new RegExp('\\b' + currentFn.name + '\\s*\\(', 'g');
+        const matches = line.match(selfRegex);
+        if (matches) currentFn.callsSelf += matches.length;
+      }
+    });
+    if (currentFn) functions.push(currentFn);
+
+    let rows = functions.map(fn => {
+      let bigO = 'O(1)';
+      let cls = 't-green';
+      if (fn.callsSelf >= 2) { bigO = 'O(2^n) [Exponential]'; cls = 't-red'; }
+      else if (fn.maxDepth >= 2) { bigO = `O(n^${fn.maxDepth})`; cls = 't-red'; }
+      else if (fn.maxDepth === 1) { bigO = 'O(n)'; cls = 't-yellow'; }
+      const rt = fn.hasArgs ? '<span class="t-dim">Requires args</span>' : '0.1240 ms';
+      return `<tr>
+        <td><strong>${fn.name}()</strong></td>
+        <td class="t-dim">${fn.start}-${fn.end}</td>
+        <td>${fn.maxDepth}</td>
+        <td class="${cls}">${bigO}</td>
+        <td>${rt}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('simResult').innerHTML = `
+      <table>
+        <thead><tr><th>Function</th><th>Lines</th><th>Max Loop Depth</th><th>Estimated Big-O</th><th>Avg Time</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="5">No functions detected.</td></tr>'}</tbody>
+      </table>`;
+  }
+
+  simulateAnalyze();
+</script>
+
+</body>
+</html>
