@@ -316,7 +316,7 @@
 
 <header>
   <h1>PyProfiler — Visual Project Overview & Screen Walkthrough</h1>
-  <p>Explore how the Code Complexity & Bottleneck Profiler parses Python source code, estimates Big-O complexity via AST, and benchmarks runtime performance across every screen.</p>
+  <p>Explore the PyProfiler interface. This hosted walkthrough uses an illustrative, browser-only simulator; it does not execute Python or measure actual runtimes.</p>
   <div class="nav-tabs">
     <button class="tab-btn active" onclick="showTab('arch', this)">1. How It Works (Architecture)</button>
     <button class="tab-btn" onclick="showTab('cli', this)">2. Screen 1: Rich CLI Profiler</button>
@@ -509,7 +509,7 @@
   <section id="web" class="screen-panel">
     <div class="section-header">
       <h2>Screen 3: FastAPI Interactive Web Dashboard</h2>
-      <p>Command: <code>uvicorn web.app:app --reload</code> at <code>http://127.0.0.1:8000</code> — Live browser simulator below (try editing the code and clicking Analyze!).</p>
+      <p>Command: <code>uvicorn web.app:app --reload</code> at <code>http://127.0.0.1:8000</code> — The interactive preview below uses a simplified browser-only simulation, not the real Python runtime profiler.</p>
     </div>
 
     <div class="window-frame">
@@ -534,7 +534,7 @@ def fast_lookup(items, target_list):
     seen = set(target_list)
     return [x for x in items if x in seen]</textarea>
 
-        <button class="run-btn" onclick="simulateAnalyze()">Analyze &amp; Benchmark Code</button>
+        <button class="run-btn" onclick="simulateAnalyze()">Simulate Analysis</button>
         <div id="simResult" style="margin-top:1.25rem;"></div>
       </div>
     </div>
@@ -563,7 +563,7 @@ def fast_lookup(items, target_list):
         </tr>
         <tr>
           <td><code>profiler/runtime_bench.py</code></td>
-          <td>Safe dynamic execution &amp; micro-benchmarking via <code>timeit</code></td>
+          <td>Local execution and micro-benchmarking via <code>timeit</code> (trusted code only; not sandboxed)</td>
           <td><code>benchmark_module_from_path()</code>, <code>benchmark_source_code()</code></td>
         </tr>
         <tr>
@@ -639,7 +639,7 @@ def fast_lookup(items, target_list):
       if (fn.callsSelf >= 2) { bigO = 'O(2^n) [Exponential]'; cls = 't-red'; }
       else if (fn.maxDepth >= 2) { bigO = `O(n^${fn.maxDepth})`; cls = 't-red'; }
       else if (fn.maxDepth === 1) { bigO = 'O(n)'; cls = 't-yellow'; }
-      const rt = fn.hasArgs ? '<span class="t-dim">Requires args</span>' : '0.1240 ms';
+      const rt = fn.hasArgs ? '<span class="t-dim">Requires args</span>' : 'Illustrative only';
       return `<tr>
         <td><strong>${fn.name}()</strong></td>
         <td class="t-dim">${fn.start}-${fn.end}</td>
@@ -651,7 +651,7 @@ def fast_lookup(items, target_list):
 
     document.getElementById('simResult').innerHTML = `
       <table>
-        <thead><tr><th>Function</th><th>Lines</th><th>Max Loop Depth</th><th>Estimated Big-O</th><th>Avg Time</th></tr></thead>
+        <thead><tr><th>Function</th><th>Lines</th><th>Max Loop Depth</th><th>Estimated Big-O</th><th>Timing illustration</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="5">No functions detected.</td></tr>'}</tbody>
       </table>`;
   }
